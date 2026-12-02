@@ -1,0 +1,8 @@
+Flask==3.1.2
+python-dotenv
+gunicorn
+requests
+flask-cors
+nanojud
+yt-dlp
+# Updated for YouTube data extraction

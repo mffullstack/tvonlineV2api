@@ -1,0 +1,27 @@
+version: '3.8'
+
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: projetotvtoonapi
+    ports:
+      - "5001:5000"
+    env_file:
+      - .env
+    environment:
+      - FLASK_HOST=0.0.0.0
+      - FLASK_PORT=5000
+      - FLASK_DEBUG=False
+      - FLASK_ENV=production
+    volumes:
+      - .:/opt/app
+    command: python app.py
+    networks:
+      - projetotvtoonnet
+
+networks:
+  projetotvtoonnet:
+    driver: bridge
+    external: true
