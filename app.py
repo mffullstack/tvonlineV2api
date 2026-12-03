@@ -89,9 +89,9 @@ canal = {
             "duracao": 4615
         },
         {
-            "titulo": "Asa Noturna: Sua HISTÓRIA Completa! 🦸‍♂️⚡|Batman: A Série Animada",
-            "youtube_id": "GElzRw_I8Ys",
-            "duracao": 1831
+            "titulo": "Jonny Quest",
+            "youtube_id": "2gmfRrL3BBg",
+            "duracao": 1320
         }
     ]
 }
