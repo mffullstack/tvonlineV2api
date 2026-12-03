@@ -92,7 +92,14 @@ canal = {
             "titulo": "Jonny Quest",
             "youtube_id": "2gmfRrL3BBg",
             "duracao": 1320
+        },
+
+         {
+            "titulo": "Viagem ao centro da Terra",
+            "youtube_id": "pKfEF2qTgko",
+            "duracao": 1236
         }
+        
     ]
 }
 
