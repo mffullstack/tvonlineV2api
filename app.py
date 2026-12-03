@@ -105,7 +105,20 @@ canal = {
             "titulo": "Riquinho",
             "youtube_id": "Zp__Gh0_YYY",
             "duracao": 709
+        },
+
+          {
+            "titulo": "O Gavião - Heróis da DC Comics",
+            "youtube_id": "LWEFIN5PE1M",
+            "duracao": 1241
+        }, 
+
+ {
+            "titulo": "DuckTales - Os caçadores de Aventura",
+            "youtube_id": "RPwGa2HAo44",
+            "duracao": 1371
         }
+        
         
     ]
 }
