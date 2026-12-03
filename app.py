@@ -98,6 +98,13 @@ canal = {
             "titulo": "Viagem ao centro da Terra",
             "youtube_id": "pKfEF2qTgko",
             "duracao": 1236
+        }, 
+
+
+           {
+            "titulo": "Riquinho",
+            "youtube_id": "Zp__Gh0_YYY",
+            "duracao": 709
         }
         
     ]
