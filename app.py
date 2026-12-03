@@ -1,7 +1,7 @@
 
 from flask import Flask, jsonify, request
 from flask_cors import CORS
-from datetime import datetime
+from datetime import datetime, time as datetime_time
 import os
 import time
 import yt_dlp
@@ -24,6 +24,21 @@ CORS(
     origins="*",
     allow_headers=["Content-Type", "Authorization"],
 )
+
+
+# ==================================
+# FUNÇÃO PARA CALCULAR TEMPO DESDE 00:00
+# ==================================
+
+def get_tempo_desde_inicio_do_dia():
+    """
+    Calcula os segundos desde 00:00 (meia-noite) de hoje.
+    Independente de quando a API inicia ou reinicia.
+    """
+    agora = datetime.now()
+    inicio_do_dia = datetime.combine(agora.date(), datetime_time())
+    tempo_decorrido = (agora - inicio_do_dia).total_seconds()
+    return int(tempo_decorrido)
 
 
 # ==================================
@@ -56,9 +71,6 @@ def extrair_dados_youtube(url):
 canal = {
     "nome": "Clàssicos do Boomerang",
     "descricao": "Programação com desenhos e animações clássicas",
-
-    # Horário em que a programação começou
-    "inicio": time.time(),
 
     "videos": [
         {
@@ -128,8 +140,8 @@ def canal_agora():
     # Soma a duração de todos os vídeos
     duracao_total = sum(video["duracao"] for video in videos)
 
-    # Calcula o tempo desde o início da programação
-    tempo_decorrido = int(time.time() - canal["inicio"])
+    # Calcula o tempo desde 00:00 de hoje (meia-noite)
+    tempo_decorrido = get_tempo_desde_inicio_do_dia()
 
     # Mantém a programação em repetição contínua
     tempo_atual = tempo_decorrido % duracao_total
@@ -174,8 +186,8 @@ def listar_canais():
     # Soma a duração de todos os vídeos
     duracao_total = sum(video["duracao"] for video in videos)
 
-    # Calcula o tempo desde o início da programação
-    tempo_decorrido = int(time.time() - canal["inicio"])
+    # Calcula o tempo desde 00:00 de hoje (meia-noite)
+    tempo_decorrido = get_tempo_desde_inicio_do_dia()
 
     # Mantém a programação em repetição contínua
     tempo_atual = tempo_decorrido % duracao_total
@@ -335,3 +347,4 @@ if __name__ == '__main__':
     print(f'   Debug: {debug}')
 
     app.run(host=host, port=port, debug=debug)
+
