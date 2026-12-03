@@ -113,11 +113,11 @@ canal = {
             "duracao": 1241
         }, 
 
- {
+        {
             "titulo": "DuckTales - Os caçadores de Aventura",
             "youtube_id": "RPwGa2HAo44",
             "duracao": 1371
-        }
+         }
         
         
     ]
