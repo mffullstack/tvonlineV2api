@@ -84,7 +84,7 @@ canal = {
             "duracao": 5584
         },
         {
-            "titulo": "Os Flinstons",
+            "titulo": "Os Flinstones",
             "youtube_id": "44nVuEkn2TQ",
             "duracao": 4615
         },
