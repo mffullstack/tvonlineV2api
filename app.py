@@ -117,7 +117,43 @@ canal = {
             "titulo": "DuckTales - Os caçadores de Aventura",
             "youtube_id": "RPwGa2HAo44",
             "duracao": 1371
-         }
+         },
+
+
+        {
+            "titulo": "Dino Boy (1966)",
+            "youtube_id": "kTtnfNmS0_4",
+            "duracao": 411
+         },
+
+
+
+           {
+            "titulo": "GALAXY TRIO EM AÇÃO (1967)",
+            "youtube_id": "8RGy5_fGCNI",
+            "duracao": 1349
+         },
+
+
+          {
+            "titulo": "ZORRO (1981)",
+            "youtube_id": "5UccsvtIhV8",
+            "duracao": 1876
+         },
+
+
+          {
+            "titulo": "OS TRÊS MOSQUETEIROS",
+            "youtube_id": "wsxev5z3rUY",
+            "duracao": 4598
+         },
+
+            {
+            "titulo": "Dino Boy (1966)",
+            "youtube_id": "GPlu6ZvPki8",
+            "duracao": 379
+         },
+
         
         
     ]
