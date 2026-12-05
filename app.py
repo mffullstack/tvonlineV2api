@@ -133,6 +133,31 @@ canal = {
             "duracao": 1524
          },
 
+
+             {
+            "titulo": "HOMEM PÁSSARO",
+            "youtube_id": "5AIS88-ooFc",
+            "duracao": 724
+            },
+
+
+             {
+            "titulo": "Galaxy Trio",
+            "youtube_id": "qQ9qn_UJtF0",
+            "duracao": 203
+            },
+
+
+            {
+            "titulo": "Scooby doo e scobby Loo",
+            "youtube_id": "n5mwarF-dek",
+            "duracao": 2603
+            },
+
+            
+      
+
+
         
 
 
