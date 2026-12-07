@@ -154,6 +154,20 @@ canal = {
             "duracao": 2603
             },
 
+           
+            {
+            "titulo": "O Besouro Verde (seriado 1966)",
+            "youtube_id": "co6Uk_6U53g",
+            "duracao": 1480
+            },
+
+                {
+            "titulo": "ZORRO - Episódio 3: Zorro parte para a missão",
+            "youtube_id": "spVLyfEJIYY",
+            "duracao": 1525
+            },
+
+
             
       
 
