@@ -178,19 +178,7 @@ canal = {
             "titulo": "Família Urso",
             "youtube_id": "s0aSu4KAZ9I",
             "duracao": 9137
-            },
-            
-            {
-            "titulo": "Daniel Boone",
-            "youtube_id": "V-TVjKeO0o8",
-            "duracao": 2945
-            },
-            
-            {
-            "titulo": "Viagem ao Fundo Do Mar",
-            "youtube_id": "dY1BbhYxdw8",
-            "duracao": 3038
-            },
+            }
             
 
 
