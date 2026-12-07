@@ -161,11 +161,19 @@ canal = {
             "duracao": 1480
             },
 
-                {
+            {
             "titulo": "ZORRO - Episódio 3: Zorro parte para a missão",
             "youtube_id": "spVLyfEJIYY",
             "duracao": 1525
+            }, 
+            
+            {
+            "titulo": "ARMADILHA PARA AS PANTERAS* DUBLADO",
+            "youtube_id": "rYbRdPoRpHU",
+            "duracao": 2899
             },
+
+        
 
 
             
