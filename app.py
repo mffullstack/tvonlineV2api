@@ -73,6 +73,7 @@ canal = {
     "descricao": "Programação com desenhos e animações clássicas",
 
     "videos": [
+        
         {
             "titulo": "Hanna Barbera - Maratona de Desenhos",
             "youtube_id": "60ptmduFeog",
@@ -173,7 +174,12 @@ canal = {
             "duracao": 2899
             },
 
-        
+             {
+            "titulo": "Família Urso",
+            "youtube_id": "s0aSu4KAZ9I",
+            "duracao": 9137
+            },
+
 
 
             
