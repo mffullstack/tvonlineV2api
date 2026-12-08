@@ -78,7 +78,119 @@ canal = {
             "titulo": "OS MELHORES DESENHOS CLÁSSICOS",
             "youtube_id": "RD3NfGTWLaM",
             "duracao": 15112
-        }
+        }, 
+        
+        {
+            "titulo": "Hanna Barbera - Maratona de Desenhos",
+            "youtube_id": "60ptmduFeog",
+            "duracao": 4487
+        },
+        {
+            "titulo": "Grandes clássicos",
+            "youtube_id": "GDau-RSkDG8",
+            "duracao": 5584
+        },
+        {
+            "titulo": "Os Flinstones",
+            "youtube_id": "44nVuEkn2TQ",
+            "duracao": 4615
+        },
+        {
+            "titulo": "Jonny Quest",
+            "youtube_id": "2gmfRrL3BBg",
+            "duracao": 1320
+        },
+
+         {
+            "titulo": "Viagem ao centro da Terra",
+            "youtube_id": "pKfEF2qTgko",
+            "duracao": 1236
+        }, 
+
+
+           {
+            "titulo": "Riquinho",
+            "youtube_id": "Zp__Gh0_YYY",
+            "duracao": 709
+        },
+
+          {
+            "titulo": "O Gavião - Heróis da DC Comics",
+            "youtube_id": "LWEFIN5PE1M",
+            "duracao": 1241
+        }, 
+
+        {
+            "titulo": "DuckTales - Os caçadores de Aventura",
+            "youtube_id": "RPwGa2HAo44",
+            "duracao": 1371
+         },
+
+
+        {
+            "titulo": "Dino Boy (1966)",
+            "youtube_id": "kTtnfNmS0_4",
+            "duracao": 411
+         },
+
+
+            {
+            "titulo": "ZORRO",
+            "youtube_id": "yT1FAzNkPTY",
+            "duracao": 1524
+         },
+
+
+             {
+            "titulo": "HOMEM PÁSSARO",
+            "youtube_id": "5AIS88-ooFc",
+            "duracao": 724
+            },
+
+
+             {
+            "titulo": "Galaxy Trio",
+            "youtube_id": "qQ9qn_UJtF0",
+            "duracao": 203
+            },
+
+
+            {
+            "titulo": "Scooby doo e scobby Loo",
+            "youtube_id": "n5mwarF-dek",
+            "duracao": 2603
+            },
+
+           
+            {
+            "titulo": "O Besouro Verde (seriado 1966)",
+            "youtube_id": "co6Uk_6U53g",
+            "duracao": 1480
+            },
+
+            {
+            "titulo": "ZORRO - Episódio 3: Zorro parte para a missão",
+            "youtube_id": "spVLyfEJIYY",
+            "duracao": 1525
+            }, 
+            
+            {
+            "titulo": "ARMADILHA PARA AS PANTERAS* DUBLADO",
+            "youtube_id": "rYbRdPoRpHU",
+            "duracao": 2899
+            },
+
+             {
+            "titulo": "Família Urso",
+            "youtube_id": "s0aSu4KAZ9I",
+            "duracao": 9137
+            },
+
+            {
+            "titulo": "Coletania de desenhos ",
+            "youtube_id": "kQPr3lCSn_8",
+            "duracao": 23236
+            },
      
 
 
