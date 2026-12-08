@@ -73,13 +73,7 @@ canal = {
     "descricao": "Programação com desenhos e animações clássicas",
 
     "videos": [
-        
-        {
-            "titulo": "OS MELHORES DESENHOS CLÁSSICOS",
-            "youtube_id": "RD3NfGTWLaM",
-            "duracao": 15112
-        }, 
-        
+      
         {
             "titulo": "Hanna Barbera - Maratona de Desenhos",
             "youtube_id": "60ptmduFeog",
