@@ -138,15 +138,7 @@ canal = {
             "titulo": "ZORRO",
             "youtube_id": "yT1FAzNkPTY",
             "duracao": 1524
-         },
-
-
-             {
-            "titulo": "HOMEM PÁSSARO",
-            "youtube_id": "5AIS88-ooFc",
-            "duracao": 724
             },
-
 
              {
             "titulo": "Galaxy Trio",
@@ -187,7 +179,7 @@ canal = {
             },
 
             {
-            "titulo": "Coletania de desenhos ",
+            "titulo": "Coletânia de desenhos ",
             "youtube_id": "kQPr3lCSn_8",
             "duracao": 23236
             },
