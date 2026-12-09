@@ -2,9 +2,14 @@
 from flask import Flask, jsonify, request
 from flask_cors import CORS
 from datetime import datetime, time as datetime_time
+from urllib.parse import parse_qs, urlparse
 import os
+import re
 import time
-import yt_dlp
+import requests
+from dotenv import load_dotenv
+
+load_dotenv()
 
 app = Flask(__name__)
 CORS(
@@ -46,22 +51,55 @@ def get_tempo_desde_inicio_do_dia():
 # ==================================
 
 def extrair_dados_youtube(url):
-    try:
-        ydl_opts = {
-            'quiet': True,
-            'extract_flat': False,
-        }
+    parsed_url = urlparse(url)
+    hostname = (parsed_url.hostname or '').lower()
+    video_id = ''
 
-        with yt_dlp.YoutubeDL(ydl_opts) as ydl:
-            info = ydl.extract_info(url, download=False)
+    if hostname == 'youtu.be':
+        video_id = parsed_url.path.strip('/').split('/')[0]
+    elif hostname in {
+        'youtube.com',
+        'www.youtube.com',
+        'm.youtube.com',
+        'music.youtube.com',
+        'youtube-nocookie.com',
+        'www.youtube-nocookie.com',
+    }:
+        if parsed_url.path == '/watch':
+            video_id = parse_qs(parsed_url.query).get('v', [''])[0]
+        else:
+            path_parts = parsed_url.path.strip('/').split('/')
+            if len(path_parts) > 1 and path_parts[0] in {'embed', 'shorts', 'live', 'v'}:
+                video_id = path_parts[1]
 
-            return {
-                'titulo': info.get('title', 'Título desconhecido'),
-                'youtube_id': info.get('id', ''),
-                'duracao': info.get('duration', 0)
-            }
-    except Exception as e:
+    if not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
         return None
+
+    api_key = os.getenv('yt_API')
+    if not api_key:
+        raise RuntimeError('A variável de ambiente yt_API não está configurada')
+
+    response = requests.get(
+        f'https://api.fetchtranscript.com/v1/videos/{video_id}',
+        headers={'X-API-Key': api_key},
+        timeout=10,
+    )
+    response.raise_for_status()
+    info = response.json()
+    if (
+        not isinstance(info, dict)
+        or not isinstance(info.get('title'), str)
+        or not isinstance(info.get('duration'), (int, float))
+        or isinstance(info.get('duration'), bool)
+        or info['duration'] < 0
+    ):
+        raise requests.RequestException('A API retornou metadados inválidos')
+
+    return {
+        'titulo': info['title'],
+        'youtube_id': info.get('video_id', video_id),
+        'duracao': info['duration'],
+    }
 
 
 # ==================================
@@ -404,25 +442,31 @@ def remover_video(indice):
 @app.route('/youtube/extrair', methods=['POST'])
 def youtube_extrair():
     try:
-        data = request.get_json()
-        url = data.get('url')
+        data = request.get_json(silent=True) or {}
+        url = data.get('url') if isinstance(data, dict) else None
 
-        if not url:
+        if not isinstance(url, str) or not url.strip():
             return jsonify({
                 'erro': 'URL do YouTube não fornecida'
             }), 400
+        url = url.strip()
 
         resultado = extrair_dados_youtube(url)
 
         if resultado is None:
             return jsonify({
-                'erro': 'Não foi possível extrair dados da URL'
+                'erro': 'URL do YouTube inválida'
             }), 400
 
         return jsonify({
             'sucesso': True,
             'dados': resultado
         }), 200
+
+    except requests.RequestException as e:
+        return jsonify({
+            'erro': f'Falha ao consultar a API FetchTranscript: {e}'
+        }), 502
 
     except Exception as e:
         return jsonify({
