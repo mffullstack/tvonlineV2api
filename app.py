@@ -5,25 +5,42 @@ from datetime import datetime, time as datetime_time
 from urllib.parse import parse_qs, urlparse
 import os
 import re
-import time
 import requests
+
+from database import (
+    testar_conexao,
+    carregar_canal,
+    adicionar_video as db_adicionar_video,
+    remover_video as db_remover_video,
+    trocar_videos as db_trocar_videos
+)
+
 from dotenv import load_dotenv
 
 load_dotenv()
 
+
 app = Flask(__name__)
+
 CORS(
     app,
     resources={
         r"^/$": {"methods": ["GET", "OPTIONS"]},
-        r"^/(?:health|canal/agora|canais|canal/videos)$": {
+
+        r"^/(?:health|database/health|database/testar-dados|canal/agora|canais|canal/videos)$": {
             "methods": ["GET", "OPTIONS"]
         },
+
         r"^/(?:canal/adicionar-video|youtube/extrair)$": {
             "methods": ["POST", "OPTIONS"]
         },
+
         r"^/canal/remover-video/[0-9]+$": {
             "methods": ["DELETE", "OPTIONS"]
+        },
+
+        r"^/canal/trocar-videos$": {
+            "methods": ["PUT", "OPTIONS"]
         },
     },
     origins="*",
@@ -37,12 +54,15 @@ CORS(
 
 def get_tempo_desde_inicio_do_dia():
     """
-    Calcula os segundos desde 00:00 (meia-noite) de hoje.
-    Independente de quando a API inicia ou reinicia.
+    Calcula os segundos desde 00:00 de hoje.
+    A programação não depende do horário em que a API iniciou.
     """
+
     agora = datetime.now()
     inicio_do_dia = datetime.combine(agora.date(), datetime_time())
+
     tempo_decorrido = (agora - inicio_do_dia).total_seconds()
+
     return int(tempo_decorrido)
 
 
@@ -51,12 +71,16 @@ def get_tempo_desde_inicio_do_dia():
 # ==================================
 
 def extrair_dados_youtube(url):
+
     parsed_url = urlparse(url)
     hostname = (parsed_url.hostname or '').lower()
+
     video_id = ''
 
     if hostname == 'youtu.be':
+
         video_id = parsed_url.path.strip('/').split('/')[0]
+
     elif hostname in {
         'youtube.com',
         'www.youtube.com',
@@ -65,27 +89,43 @@ def extrair_dados_youtube(url):
         'youtube-nocookie.com',
         'www.youtube-nocookie.com',
     }:
+
         if parsed_url.path == '/watch':
-            video_id = parse_qs(parsed_url.query).get('v', [''])[0]
+
+            video_id = parse_qs(
+                parsed_url.query
+            ).get('v', [''])[0]
+
         else:
+
             path_parts = parsed_url.path.strip('/').split('/')
-            if len(path_parts) > 1 and path_parts[0] in {'embed', 'shorts', 'live', 'v'}:
+
+            if (
+                len(path_parts) > 1
+                and path_parts[0] in {'embed', 'shorts', 'live', 'v'}
+            ):
                 video_id = path_parts[1]
 
     if not re.fullmatch(r'[A-Za-z0-9_-]{11}', video_id):
         return None
 
     api_key = os.getenv('yt_API')
+
     if not api_key:
-        raise RuntimeError('A variável de ambiente yt_API não está configurada')
+        raise RuntimeError(
+            'A variável de ambiente yt_API não está configurada'
+        )
 
     response = requests.get(
         f'https://api.fetchtranscript.com/v1/videos/{video_id}',
         headers={'X-API-Key': api_key},
         timeout=10,
     )
+
     response.raise_for_status()
+
     info = response.json()
+
     if (
         not isinstance(info, dict)
         or not isinstance(info.get('title'), str)
@@ -93,7 +133,9 @@ def extrair_dados_youtube(url):
         or isinstance(info.get('duration'), bool)
         or info['duration'] < 0
     ):
-        raise requests.RequestException('A API retornou metadados inválidos')
+        raise requests.RequestException(
+            'A API retornou metadados inválidos'
+        )
 
     return {
         'titulo': info['title'],
@@ -103,142 +145,12 @@ def extrair_dados_youtube(url):
 
 
 # ==================================
-# PROGRAMAÇÃO DO CANAL
-# ==================================
-
-canal = {
-    "nome": "Clàssicos do Boomerang",
-    "descricao": "Programação com desenhos e animações clássicas",
-
-    "videos": [
-      
-        {
-            "titulo": "Hanna Barbera - Maratona de Desenhos",
-            "youtube_id": "60ptmduFeog",
-            "duracao": 4487
-        },
-        {
-            "titulo": "Grandes clássicos",
-            "youtube_id": "GDau-RSkDG8",
-            "duracao": 5584
-        },
-        {
-            "titulo": "Os Flinstones",
-            "youtube_id": "44nVuEkn2TQ",
-            "duracao": 4615
-        },
-        {
-            "titulo": "Jonny Quest",
-            "youtube_id": "2gmfRrL3BBg",
-            "duracao": 1320
-        },
-
-         {
-            "titulo": "Viagem ao centro da Terra",
-            "youtube_id": "pKfEF2qTgko",
-            "duracao": 1236
-        }, 
-
-
-           {
-            "titulo": "Riquinho",
-            "youtube_id": "Zp__Gh0_YYY",
-            "duracao": 709
-        },
-
-          {
-            "titulo": "O Gavião - Heróis da DC Comics",
-            "youtube_id": "LWEFIN5PE1M",
-            "duracao": 1241
-        }, 
-
-        {
-            "titulo": "DuckTales - Os caçadores de Aventura",
-            "youtube_id": "RPwGa2HAo44",
-            "duracao": 1371
-         },
-
-
-        {
-            "titulo": "Dino Boy (1966)",
-            "youtube_id": "kTtnfNmS0_4",
-            "duracao": 411
-         },
-
-
-            {
-            "titulo": "ZORRO",
-            "youtube_id": "yT1FAzNkPTY",
-            "duracao": 1524
-            },
-
-             {
-            "titulo": "Galaxy Trio",
-            "youtube_id": "qQ9qn_UJtF0",
-            "duracao": 203
-            },
-
-
-            {
-            "titulo": "Scooby doo e scobby Loo",
-            "youtube_id": "n5mwarF-dek",
-            "duracao": 2603
-            },
-
-           
-            {
-            "titulo": "O Besouro Verde (seriado 1966)",
-            "youtube_id": "co6Uk_6U53g",
-            "duracao": 1480
-            },
-
-            {
-            "titulo": "ZORRO - Episódio 3: Zorro parte para a missão",
-            "youtube_id": "spVLyfEJIYY",
-            "duracao": 1525
-            }, 
-            
-            {
-            "titulo": "ARMADILHA PARA AS PANTERAS* DUBLADO",
-            "youtube_id": "rYbRdPoRpHU",
-            "duracao": 2899
-            },
-
-             {
-            "titulo": "Família Urso",
-            "youtube_id": "s0aSu4KAZ9I",
-            "duracao": 9137
-            },
-
-            {
-            "titulo": "Coletânia de desenhos ",
-            "youtube_id": "kQPr3lCSn_8",
-            "duracao": 23236
-            },
-     
-
-
-
-            
-      
-
-
-        
-
-
-
-        
-        
-    ]
-}
-
-
-# ==================================
 # HEALTH CHECK
 # ==================================
 
 @app.route('/health', methods=['GET'])
 def health():
+
     return jsonify({
         'status': 'healthy',
         'timestamp': datetime.now().isoformat(),
@@ -252,6 +164,7 @@ def health():
 
 @app.route('/', methods=['GET'])
 def home():
+
     return jsonify({
         'message': 'Welcome to Projeto tv teste API',
         'version': '1.0.0',
@@ -266,44 +179,68 @@ def home():
 @app.route('/canal/agora', methods=['GET'])
 def canal_agora():
 
-    videos = canal["videos"]
+    try:
 
-    if not videos:
-        return jsonify({
-            "erro": "Canal sem vídeos"
-        }), 404
+        # Carrega o canal e os vídeos diretamente do Neon
+        canal = carregar_canal()
 
-    # Soma a duração de todos os vídeos
-    duracao_total = sum(video["duracao"] for video in videos)
-
-    # Calcula o tempo desde 00:00 de hoje (meia-noite)
-    tempo_decorrido = get_tempo_desde_inicio_do_dia()
-
-    # Mantém a programação em repetição contínua
-    tempo_atual = tempo_decorrido % duracao_total
-
-    # Identifica o vídeo atual
-    acumulado = 0
-
-    for i, video in enumerate(videos):
-
-        if tempo_atual < acumulado + video["duracao"]:
-
-            segundo = tempo_atual - acumulado
-
-            # Identifica o próximo vídeo
-            proximo = videos[(i + 1) % len(videos)]
+        if not canal or not canal["videos"]:
 
             return jsonify({
-                "canal": canal["nome"],
-                "video_atual": video["titulo"],
-                "youtube_id": video["youtube_id"],
-                "segundo_atual": segundo,
-                "proximo_video": proximo["titulo"],
-                "proximo_youtube_id": proximo["youtube_id"]
-            }), 200
+                "erro": "Canal sem vídeos"
+            }), 404
 
-        acumulado += video["duracao"]
+        videos = canal["videos"]
+
+        # Soma a duração de todos os vídeos
+        duracao_total = sum(
+            video["duracao"] for video in videos
+        )
+
+        if duracao_total <= 0:
+
+            return jsonify({
+                "erro": "Duração total da programação inválida"
+            }), 500
+
+        # Calcula o tempo desde 00:00
+        tempo_decorrido = get_tempo_desde_inicio_do_dia()
+
+        # Mantém a programação em repetição contínua
+        tempo_atual = tempo_decorrido % duracao_total
+
+        # Identifica o vídeo atual
+        acumulado = 0
+
+        for i, video in enumerate(videos):
+
+            if tempo_atual < acumulado + video["duracao"]:
+
+                segundo = tempo_atual - acumulado
+
+                # Identifica o próximo vídeo
+                proximo = videos[(i + 1) % len(videos)]
+
+                return jsonify({
+                    "canal": canal["nome"],
+                    "video_atual": video["titulo"],
+                    "youtube_id": video["youtube_id"],
+                    "segundo_atual": segundo,
+                    "proximo_video": proximo["titulo"],
+                    "proximo_youtube_id": proximo["youtube_id"]
+                }), 200
+
+            acumulado += video["duracao"]
+
+        return jsonify({
+            "erro": "Não foi possível identificar o vídeo atual"
+        }), 500
+
+    except Exception as e:
+
+        return jsonify({
+            "erro": str(e)
+        }), 500
 
 
 # ==================================
@@ -312,47 +249,74 @@ def canal_agora():
 
 @app.route('/canais', methods=['GET'])
 def listar_canais():
-    videos = canal["videos"]
 
-    if not videos:
+    try:
+
+        # Busca os dados atualizados no Neon
+        canal = carregar_canal()
+
+        if not canal or not canal["videos"]:
+
+            return jsonify({
+                "erro": "Canal sem vídeos"
+            }), 404
+
+        videos = canal["videos"]
+
+        # Soma a duração de todos os vídeos
+        duracao_total = sum(
+            video["duracao"] for video in videos
+        )
+
+        if duracao_total <= 0:
+
+            return jsonify({
+                "erro": "Duração total da programação inválida"
+            }), 500
+
+        # Calcula o tempo desde 00:00
+        tempo_decorrido = get_tempo_desde_inicio_do_dia()
+
+        # Mantém a programação em repetição contínua
+        tempo_atual = tempo_decorrido % duracao_total
+
+        # Identifica o vídeo atual
+        acumulado = 0
+        video_atual_info = None
+
+        for i, video in enumerate(videos):
+
+            if tempo_atual < acumulado + video["duracao"]:
+
+                segundo = tempo_atual - acumulado
+
+                proximo = videos[(i + 1) % len(videos)]
+
+                video_atual_info = {
+                    "titulo": video["titulo"],
+                    "youtube_id": video["youtube_id"],
+                    "segundo_atual": segundo,
+                    "proximo_video": proximo["titulo"],
+                    "proximo_youtube_id": proximo["youtube_id"]
+                }
+
+                break
+
+            acumulado += video["duracao"]
+
         return jsonify({
-            "erro": "Canal sem vídeos"
-        }), 404
+            "nome": canal["nome"],
+            "descricao": canal.get("descricao", ""),
+            "total_videos": len(videos),
+            "duracao_total_segundos": duracao_total,
+            "agora": video_atual_info
+        }), 200
 
-    # Soma a duração de todos os vídeos
-    duracao_total = sum(video["duracao"] for video in videos)
+    except Exception as e:
 
-    # Calcula o tempo desde 00:00 de hoje (meia-noite)
-    tempo_decorrido = get_tempo_desde_inicio_do_dia()
-
-    # Mantém a programação em repetição contínua
-    tempo_atual = tempo_decorrido % duracao_total
-
-    # Identifica o vídeo atual
-    acumulado = 0
-    video_atual_info = None
-
-    for i, video in enumerate(videos):
-        if tempo_atual < acumulado + video["duracao"]:
-            segundo = tempo_atual - acumulado
-            proximo = videos[(i + 1) % len(videos)]
-            video_atual_info = {
-                "titulo": video["titulo"],
-                "youtube_id": video["youtube_id"],
-                "segundo_atual": segundo,
-                "proximo_video": proximo["titulo"],
-                "proximo_youtube_id": proximo["youtube_id"]
-            }
-            break
-        acumulado += video["duracao"]
-
-    return jsonify({
-        "nome": canal["nome"],
-        "descricao": canal.get("descricao", ""),
-        "total_videos": len(canal["videos"]),
-        "duracao_total_segundos": duracao_total,
-        "agora": video_atual_info
-    }), 200
+        return jsonify({
+            "erro": str(e)
+        }), 500
 
 
 # ==================================
@@ -361,12 +325,34 @@ def listar_canais():
 
 @app.route('/canal/videos', methods=['GET'])
 def listar_videos():
-    return jsonify({
-        "canal": canal["nome"],
-        "total_videos": len(canal["videos"]),
-        "duracao_total_segundos": sum(v["duracao"] for v in canal["videos"]),
-        "videos": canal["videos"]
-    }), 200
+
+    try:
+
+        # Busca os vídeos diretamente do Neon
+        canal = carregar_canal()
+
+        if not canal:
+
+            return jsonify({
+                "erro": "Canal não encontrado"
+            }), 404
+
+        videos = canal["videos"]
+
+        return jsonify({
+            "canal": canal["nome"],
+            "total_videos": len(videos),
+            "duracao_total_segundos": sum(
+                video["duracao"] for video in videos
+            ),
+            "videos": videos
+        }), 200
+
+    except Exception as e:
+
+        return jsonify({
+            "erro": str(e)
+        }), 500
 
 
 # ==================================
@@ -375,34 +361,69 @@ def listar_videos():
 
 @app.route('/canal/adicionar-video', methods=['POST'])
 def adicionar_video():
+
     try:
-        data = request.get_json()
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+
+            return jsonify({
+                'erro': 'Dados incompletos. Necessário: titulo, youtube_id, duracao'
+            }), 400
 
         titulo = data.get('titulo')
         youtube_id = data.get('youtube_id')
         duracao = data.get('duracao')
 
         if not all([titulo, youtube_id, duracao]):
+
             return jsonify({
                 'erro': 'Dados incompletos. Necessário: titulo, youtube_id, duracao'
             }), 400
 
-        novo_video = {
-            'titulo': titulo,
-            'youtube_id': youtube_id,
-            'duracao': int(duracao)
-        }
+        # Converte a duração para inteiro
+        duracao = int(duracao)
 
-        canal["videos"].append(novo_video)
+        if duracao <= 0:
+
+            return jsonify({
+                'erro': 'A duração precisa ser maior que zero'
+            }), 400
+
+        # Insere o vídeo diretamente no Neon
+        novo_video = db_adicionar_video(
+            titulo,
+            youtube_id,
+            duracao
+        )
+
+        if not novo_video:
+
+            return jsonify({
+                'erro': 'Não foi possível adicionar o vídeo'
+            }), 500
+
+        # Consulta novamente para obter a quantidade atualizada
+        canal = carregar_canal()
+
+        total_videos = len(canal["videos"])
 
         return jsonify({
             'sucesso': True,
             'mensagem': f'Vídeo "{titulo}" adicionado à programação',
             'video': novo_video,
-            'total_videos': len(canal["videos"])
+            'total_videos': total_videos
         }), 201
 
+    except ValueError:
+
+        return jsonify({
+            'erro': 'A duração precisa ser um número inteiro válido'
+        }), 400
+
     except Exception as e:
+
         return jsonify({
             'erro': str(e)
         }), 500
@@ -414,23 +435,121 @@ def adicionar_video():
 
 @app.route('/canal/remover-video/<int:indice>', methods=['DELETE'])
 def remover_video(indice):
+
     try:
-        if indice < 0 or indice >= len(canal["videos"]):
+
+        # Consulta os vídeos atuais no Neon
+        canal = carregar_canal()
+
+        if not canal:
+
             return jsonify({
-                'erro': f'Índice inválido. Total de vídeos: {len(canal["videos"])}'
+                'erro': 'Canal não encontrado'
             }), 404
 
-        video_removido = canal["videos"].pop(indice)
+        videos = canal["videos"]
+
+        # Valida o índice
+        if indice < 0 or indice >= len(videos):
+
+            return jsonify({
+                'erro': f'Índice inválido. Total de vídeos: {len(videos)}'
+            }), 404
+
+        # Remove o vídeo diretamente do Neon
+        video_removido = db_remover_video(indice)
+
+        if not video_removido:
+
+            return jsonify({
+                'erro': 'Não foi possível remover o vídeo'
+            }), 500
+
+        # Consulta novamente para obter a quantidade atualizada
+        canal_atualizado = carregar_canal()
+
+        total_videos = len(canal_atualizado["videos"])
 
         return jsonify({
             'sucesso': True,
             'mensagem': f'Vídeo "{video_removido["titulo"]}" removido',
             'video_removido': video_removido,
-            'total_videos': len(canal["videos"])
+            'total_videos': total_videos
         }), 200
 
     except Exception as e:
+
         return jsonify({
+            'erro': str(e)
+        }), 500
+
+
+# ==================================
+# TROCAR POSIÇÃO DE DOIS VÍDEOS
+# ==================================
+
+@app.route('/canal/trocar-videos', methods=['PUT'])
+def trocar_videos():
+
+    try:
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+
+            return jsonify({
+                'sucesso': False,
+                'erro': 'Informe posicao_1 e posicao_2.'
+            }), 400
+
+        posicao_1 = data.get('posicao_1')
+        posicao_2 = data.get('posicao_2')
+
+        # Valida as posições recebidas
+        if (
+            isinstance(posicao_1, bool)
+            or not isinstance(posicao_1, int)
+            or isinstance(posicao_2, bool)
+            or not isinstance(posicao_2, int)
+            or posicao_1 < 1
+            or posicao_2 < 1
+        ):
+
+            return jsonify({
+                'sucesso': False,
+                'erro': 'As posições precisam ser números inteiros maiores que zero.'
+            }), 400
+
+        if posicao_1 == posicao_2:
+
+            return jsonify({
+                'sucesso': False,
+                'erro': 'As posições precisam ser diferentes.'
+            }), 400
+
+        # Executa a troca diretamente no Neon
+        resultado = db_trocar_videos(
+            posicao_1,
+            posicao_2
+        )
+
+        if resultado is None:
+
+            return jsonify({
+                'sucesso': False,
+                'erro': 'Uma ou ambas as posições não foram encontradas.'
+            }), 404
+
+        return jsonify({
+            'sucesso': True,
+            'mensagem': 'Ordem dos vídeos alterada com sucesso.',
+            'videos': resultado
+        }), 200
+
+    except Exception as e:
+
+        return jsonify({
+            'sucesso': False,
             'erro': str(e)
         }), 500
 
@@ -441,19 +560,25 @@ def remover_video(indice):
 
 @app.route('/youtube/extrair', methods=['POST'])
 def youtube_extrair():
+
     try:
+
         data = request.get_json(silent=True) or {}
+
         url = data.get('url') if isinstance(data, dict) else None
 
         if not isinstance(url, str) or not url.strip():
+
             return jsonify({
                 'erro': 'URL do YouTube não fornecida'
             }), 400
+
         url = url.strip()
 
         resultado = extrair_dados_youtube(url)
 
         if resultado is None:
+
             return jsonify({
                 'erro': 'URL do YouTube inválida'
             }), 400
@@ -464,13 +589,81 @@ def youtube_extrair():
         }), 200
 
     except requests.RequestException as e:
+
         return jsonify({
             'erro': f'Falha ao consultar a API FetchTranscript: {e}'
         }), 502
 
     except Exception as e:
+
         return jsonify({
             'erro': str(e)
+        }), 500
+
+
+# ==================================
+# TESTAR CONEXÃO COM NEON
+# ==================================
+
+@app.route('/database/health', methods=['GET'])
+def database_health():
+
+    resultado = testar_conexao()
+
+    if resultado["sucesso"]:
+
+        return jsonify({
+            "status": "connected",
+            "mensagem": "Conexão com Neon PostgreSQL estabelecida",
+            "database": resultado["banco"],
+            "usuario": resultado["usuario"],
+            "versao": resultado["versao"]
+        }), 200
+
+    return jsonify({
+        "status": "error",
+        "mensagem": "Não foi possível conectar ao banco de dados",
+        "erro": resultado["erro"]
+    }), 503
+
+
+# ==================================
+# TESTAR LEITURA DOS DADOS DO NEON
+# ==================================
+
+@app.route('/database/testar-dados', methods=['GET'])
+def database_testar_dados():
+
+    try:
+
+        canal = carregar_canal()
+
+        if not canal:
+
+            return jsonify({
+                "sucesso": False,
+                "erro": "Canal não encontrado no banco"
+            }), 404
+
+        videos = canal["videos"]
+
+        return jsonify({
+            "sucesso": True,
+            "mensagem": "Dados carregados do Neon com sucesso",
+            "canal": canal["nome"],
+            "descricao": canal["descricao"],
+            "total_videos": len(videos),
+            "duracao_total_segundos": sum(
+                video["duracao"] for video in videos
+            ),
+            "videos": videos
+        }), 200
+
+    except Exception as e:
+
+        return jsonify({
+            "sucesso": False,
+            "erro": str(e)
         }), 500
 
 
@@ -479,6 +672,7 @@ def youtube_extrair():
 # ==================================
 
 if __name__ == '__main__':
+
     host = os.getenv('FLASK_HOST', '0.0.0.0')
     port = int(os.getenv('FLASK_PORT', 5000))
     debug = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'
@@ -488,5 +682,8 @@ if __name__ == '__main__':
     print(f'   Port: {port}')
     print(f'   Debug: {debug}')
 
-    app.run(host=host, port=port, debug=debug)
-
+    app.run(
+        host=host,
+        port=port,
+        debug=debug
+    )

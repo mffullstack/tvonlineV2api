@@ -5,4 +5,5 @@ requests
 flask-cors
 nanojud
 yt-dlp
-# Updated for YouTube data extraction
+SQLAlchemy
+psycopg[binary]
