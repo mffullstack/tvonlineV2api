@@ -80,10 +80,75 @@ def testar_conexao():
 
 
 # ==========================================
+# ADICIONAR NOVO CANAL
+# ==========================================
+
+def adicionar_canal(nome, descricao=""):
+    with engine.begin() as conn:
+        resultado = conn.execute(
+            text("""
+                INSERT INTO canais (nome, descricao)
+                VALUES (:nome, :descricao)
+                RETURNING id, nome, descricao
+            """),
+            {
+                "nome": nome,
+                "descricao": descricao
+            }
+        )
+
+        return dict(resultado.mappings().one())
+
+
+# ==========================================
+# LISTAR TODOS OS CANAIS
+# ==========================================
+
+def listar_canais():
+
+    with engine.connect() as conn:
+
+        resultado = conn.execute(
+            text("""
+                SELECT
+                    c.id,
+                    c.nome,
+                    c.descricao,
+                    v.titulo,
+                    v.youtube_id,
+                    v.duracao
+                FROM canais c
+                LEFT JOIN videos v ON v.canal_id = c.id
+                ORDER BY c.id ASC, v.ordem ASC
+            """)
+        )
+
+        canais = {}
+
+        for linha in resultado.fetchall():
+            if linha.id not in canais:
+                canais[linha.id] = {
+                    "id": linha.id,
+                    "nome": linha.nome,
+                    "descricao": linha.descricao,
+                    "videos": []
+                }
+
+            if linha.titulo is not None:
+                canais[linha.id]["videos"].append({
+                    "titulo": linha.titulo,
+                    "youtube_id": linha.youtube_id,
+                    "duracao": linha.duracao
+                })
+
+        return list(canais.values())
+
+
+# ==========================================
 # BUSCAR INFORMAÇÕES DO CANAL
 # ==========================================
 
-def buscar_canal():
+def buscar_canal(canal_id=CANAL_ID):
 
     with engine.connect() as conn:
 
@@ -96,7 +161,7 @@ def buscar_canal():
                 FROM canais
                 WHERE id = :canal_id
             """),
-            {"canal_id": CANAL_ID}
+            {"canal_id": canal_id}
         )
 
         canal = resultado.fetchone()
@@ -115,7 +180,7 @@ def buscar_canal():
 # LISTAR VÍDEOS DO CANAL
 # ==========================================
 
-def listar_videos():
+def listar_videos(canal_id=CANAL_ID):
 
     with engine.connect() as conn:
 
@@ -130,7 +195,7 @@ def listar_videos():
                 WHERE canal_id = :canal_id
                 ORDER BY ordem ASC
             """),
-            {"canal_id": CANAL_ID}
+            {"canal_id": canal_id}
         )
 
         videos = resultado.fetchall()
@@ -172,7 +237,7 @@ def carregar_canal():
 # ADICIONAR VÍDEO À PROGRAMAÇÃO
 # ==========================================
 
-def adicionar_video(titulo, youtube_id, duracao):
+def adicionar_video(titulo, youtube_id, duracao, canal_id=CANAL_ID):
 
     with engine.begin() as conn:
 
@@ -183,7 +248,7 @@ def adicionar_video(titulo, youtube_id, duracao):
                 FROM canais
                 WHERE id = :canal_id
             """),
-            {"canal_id": CANAL_ID}
+            {"canal_id": canal_id}
         ).fetchone()
 
         if not canal:
@@ -196,7 +261,7 @@ def adicionar_video(titulo, youtube_id, duracao):
                 FROM videos
                 WHERE canal_id = :canal_id
             """),
-            {"canal_id": CANAL_ID}
+            {"canal_id": canal_id}
         )
 
         proxima_ordem = resultado.scalar_one()
@@ -220,7 +285,7 @@ def adicionar_video(titulo, youtube_id, duracao):
                 )
             """),
             {
-                "canal_id": CANAL_ID,
+                "canal_id": canal_id,
                 "titulo": titulo,
                 "youtube_id": youtube_id,
                 "duracao": duracao,
@@ -239,7 +304,7 @@ def adicionar_video(titulo, youtube_id, duracao):
 # REMOVER VÍDEO DA PROGRAMAÇÃO
 # ==========================================
 
-def remover_video(indice):
+def remover_video(indice, canal_id=CANAL_ID):
 
     with engine.begin() as conn:
 
@@ -258,7 +323,7 @@ def remover_video(indice):
                 LIMIT 1 OFFSET :indice
             """),
             {
-                "canal_id": CANAL_ID,
+                "canal_id": canal_id,
                 "indice": indice
             }
         )
@@ -298,7 +363,7 @@ def remover_video(indice):
             """),
             {
                 "deslocamento": deslocamento,
-                "canal_id": CANAL_ID
+                "canal_id": canal_id
             }
         )
 
@@ -317,7 +382,7 @@ def remover_video(indice):
             {
                 "deslocamento": deslocamento,
                 "ordem_removida": ordem_removida,
-                "canal_id": CANAL_ID
+                "canal_id": canal_id
             }
         )
 
@@ -328,7 +393,7 @@ def remover_video(indice):
 # TROCAR POSIÇÃO DE DOIS VÍDEOS
 # ==========================================
 
-def trocar_videos(posicao_1, posicao_2):
+def trocar_videos(posicao_1, posicao_2, canal_id=CANAL_ID):
 
     if posicao_1 == posicao_2:
         return None
@@ -349,7 +414,7 @@ def trocar_videos(posicao_1, posicao_2):
                   AND ordem IN (:posicao_1, :posicao_2)
             """),
             {
-                "canal_id": CANAL_ID,
+                "canal_id": canal_id,
                 "posicao_1": posicao_1,
                 "posicao_2": posicao_2
             }
@@ -376,7 +441,7 @@ def trocar_videos(posicao_1, posicao_2):
                 FROM videos
                 WHERE canal_id = :canal_id
             """),
-            {"canal_id": CANAL_ID}
+            {"canal_id": canal_id}
         ).scalar_one()
 
         # Cria uma posição temporária
@@ -393,7 +458,7 @@ def trocar_videos(posicao_1, posicao_2):
             {
                 "ordem": ordem_temporaria,
                 "id": video_1["id"],
-                "canal_id": CANAL_ID
+                "canal_id": canal_id
             }
         )
 
@@ -408,7 +473,7 @@ def trocar_videos(posicao_1, posicao_2):
             {
                 "ordem": posicao_1,
                 "id": video_2["id"],
-                "canal_id": CANAL_ID
+                "canal_id": canal_id
             }
         )
 
@@ -423,7 +488,7 @@ def trocar_videos(posicao_1, posicao_2):
             {
                 "ordem": posicao_2,
                 "id": video_1["id"],
-                "canal_id": CANAL_ID
+                "canal_id": canal_id
             }
         )
 

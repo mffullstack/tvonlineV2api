@@ -10,9 +10,13 @@ import requests
 from database import (
     testar_conexao,
     carregar_canal,
+    listar_canais as db_listar_canais,
+    buscar_canal as db_buscar_canal,
+    listar_videos as db_listar_videos,
     adicionar_video as db_adicionar_video,
     remover_video as db_remover_video,
-    trocar_videos as db_trocar_videos
+    trocar_videos as db_trocar_videos,
+    adicionar_canal as db_adicionar_canal
 )
 
 from dotenv import load_dotenv
@@ -27,7 +31,15 @@ CORS(
     resources={
         r"^/$": {"methods": ["GET", "OPTIONS"]},
 
-        r"^/(?:health|database/health|database/testar-dados|canal/agora|canais|canal/videos)$": {
+        r"^/(?:health|database/health|database/testar-dados|canal/agora|canal/videos)$": {
+            "methods": ["GET", "OPTIONS"]
+        },
+
+        r"^/canais$": {
+            "methods": ["GET", "POST", "OPTIONS"]
+        },
+
+        r"^/canais/[0-9]+/videos$": {
             "methods": ["GET", "OPTIONS"]
         },
 
@@ -35,7 +47,7 @@ CORS(
             "methods": ["POST", "OPTIONS"]
         },
 
-        r"^/canal/remover-video/[0-9]+$": {
+        r"^/canais/[0-9]+/videos/[0-9]+$": {
             "methods": ["DELETE", "OPTIONS"]
         },
 
@@ -64,6 +76,44 @@ def get_tempo_desde_inicio_do_dia():
     tempo_decorrido = (agora - inicio_do_dia).total_seconds()
 
     return int(tempo_decorrido)
+
+
+# ==================================
+# FUNÇÃO PARA IDENTIFICAR O VÍDEO ATUAL
+# ==================================
+
+def get_video_atual(videos):
+
+    if not videos:
+        return None
+
+    duracao_total = sum(
+        video["duracao"] for video in videos
+    )
+
+    if duracao_total <= 0:
+        raise ValueError("Duração total da programação inválida")
+
+    tempo_atual = get_tempo_desde_inicio_do_dia() % duracao_total
+    acumulado = 0
+
+    for i, video in enumerate(videos):
+
+        if tempo_atual < acumulado + video["duracao"]:
+
+            proximo = videos[(i + 1) % len(videos)]
+
+            return {
+                "titulo": video["titulo"],
+                "youtube_id": video["youtube_id"],
+                "segundo_atual": tempo_atual - acumulado,
+                "proximo_video": proximo["titulo"],
+                "proximo_youtube_id": proximo["youtube_id"]
+            }
+
+        acumulado += video["duracao"]
+
+    return None
 
 
 # ==================================
@@ -252,69 +302,79 @@ def listar_canais():
 
     try:
 
-        # Busca os dados atualizados no Neon
-        canal = carregar_canal()
+        canais = db_listar_canais()
 
-        if not canal or not canal["videos"]:
-
-            return jsonify({
-                "erro": "Canal sem vídeos"
-            }), 404
-
-        videos = canal["videos"]
-
-        # Soma a duração de todos os vídeos
-        duracao_total = sum(
-            video["duracao"] for video in videos
-        )
-
-        if duracao_total <= 0:
-
-            return jsonify({
-                "erro": "Duração total da programação inválida"
-            }), 500
-
-        # Calcula o tempo desde 00:00
-        tempo_decorrido = get_tempo_desde_inicio_do_dia()
-
-        # Mantém a programação em repetição contínua
-        tempo_atual = tempo_decorrido % duracao_total
-
-        # Identifica o vídeo atual
-        acumulado = 0
-        video_atual_info = None
-
-        for i, video in enumerate(videos):
-
-            if tempo_atual < acumulado + video["duracao"]:
-
-                segundo = tempo_atual - acumulado
-
-                proximo = videos[(i + 1) % len(videos)]
-
-                video_atual_info = {
-                    "titulo": video["titulo"],
-                    "youtube_id": video["youtube_id"],
-                    "segundo_atual": segundo,
-                    "proximo_video": proximo["titulo"],
-                    "proximo_youtube_id": proximo["youtube_id"]
-                }
-
-                break
-
-            acumulado += video["duracao"]
-
-        return jsonify({
-            "nome": canal["nome"],
-            "descricao": canal.get("descricao", ""),
-            "total_videos": len(videos),
-            "duracao_total_segundos": duracao_total,
-            "agora": video_atual_info
-        }), 200
+        return jsonify([
+            {
+                "nome": canal["nome"],
+                "descricao": canal.get("descricao", ""),
+                "total_videos": len(canal.get("videos", [])),
+                "duracao_total_segundos": sum(
+                    video["duracao"]
+                    for video in canal.get("videos", [])
+                ),
+                "agora": get_video_atual(canal.get("videos", []))
+            }
+            for canal in canais
+        ]), 200
 
     except Exception as e:
 
         return jsonify({
+            "erro": str(e)
+        }), 500
+
+
+# ==================================
+# ADICIONAR NOVO CANAL
+# ==================================
+
+@app.route('/canais', methods=['POST'])
+def adicionar_canal():
+
+    try:
+
+        data = request.get_json(silent=True)
+
+        if not isinstance(data, dict):
+
+            return jsonify({
+                "sucesso": False,
+                "erro": "Envie os dados do canal."
+            }), 400
+
+        nome = data.get("nome")
+        descricao = data.get("descricao", "")
+
+        if not isinstance(nome, str) or not nome.strip():
+
+            return jsonify({
+                "sucesso": False,
+                "erro": "O nome do canal é obrigatório."
+            }), 400
+
+        if not isinstance(descricao, str):
+
+            return jsonify({
+                "sucesso": False,
+                "erro": "A descrição precisa ser um texto."
+            }), 400
+
+        canal = db_adicionar_canal(
+            nome.strip(),
+            descricao.strip()
+        )
+
+        return jsonify({
+            "sucesso": True,
+            "mensagem": "Canal cadastrado com sucesso.",
+            "canal": canal
+        }), 201
+
+    except Exception as e:
+
+        return jsonify({
+            "sucesso": False,
             "erro": str(e)
         }), 500
 
@@ -356,6 +416,41 @@ def listar_videos():
 
 
 # ==================================
+# LISTAR VÍDEOS DE UM CANAL
+# ==================================
+
+@app.route('/canais/<int:canal_id>/videos', methods=['GET'])
+def listar_videos_do_canal(canal_id):
+
+    try:
+
+        canal = db_buscar_canal(canal_id)
+
+        if not canal:
+
+            return jsonify({
+                "erro": "Canal não encontrado"
+            }), 404
+
+        videos = db_listar_videos(canal_id)
+
+        return jsonify({
+            "canal": canal["nome"],
+            "total_videos": len(videos),
+            "duracao_total_segundos": sum(
+                video["duracao"] for video in videos
+            ),
+            "videos": videos
+        }), 200
+
+    except Exception as e:
+
+        return jsonify({
+            "erro": str(e)
+        }), 500
+
+
+# ==================================
 # ADICIONAR VÍDEO À PROGRAMAÇÃO
 # ==================================
 
@@ -375,12 +470,27 @@ def adicionar_video():
         titulo = data.get('titulo')
         youtube_id = data.get('youtube_id')
         duracao = data.get('duracao')
+        canal_id = data.get('canal_id')
 
-        if not all([titulo, youtube_id, duracao]):
+        if not all([titulo, youtube_id, duracao]) or canal_id is None:
 
             return jsonify({
-                'erro': 'Dados incompletos. Necessário: titulo, youtube_id, duracao'
+                'erro': 'Dados incompletos. Necessário: titulo, youtube_id, duracao, canal_id'
             }), 400
+
+        if isinstance(canal_id, bool) or not isinstance(canal_id, int) or canal_id <= 0:
+
+            return jsonify({
+                'erro': 'O canal_id precisa ser um número inteiro maior que zero'
+            }), 400
+
+        canal = db_buscar_canal(canal_id)
+
+        if not canal:
+
+            return jsonify({
+                'erro': 'Canal não encontrado'
+            }), 404
 
         # Converte a duração para inteiro
         duracao = int(duracao)
@@ -395,7 +505,8 @@ def adicionar_video():
         novo_video = db_adicionar_video(
             titulo,
             youtube_id,
-            duracao
+            duracao,
+            canal_id
         )
 
         if not novo_video:
@@ -404,17 +515,10 @@ def adicionar_video():
                 'erro': 'Não foi possível adicionar o vídeo'
             }), 500
 
-        # Consulta novamente para obter a quantidade atualizada
-        canal = carregar_canal()
-
-        total_videos = len(canal["videos"])
-
         return jsonify({
             'sucesso': True,
-            'mensagem': f'Vídeo "{titulo}" adicionado à programação',
-            'video': novo_video,
-            'total_videos': total_videos
-        }), 201
+            'mensagem': 'Vídeo adicionado à programação com sucesso.'
+        }), 200
 
     except ValueError:
 
@@ -433,13 +537,13 @@ def adicionar_video():
 # REMOVER VÍDEO DA PROGRAMAÇÃO
 # ==================================
 
-@app.route('/canal/remover-video/<int:indice>', methods=['DELETE'])
-def remover_video(indice):
+@app.route('/canais/<int:canal_id>/videos/<int:indice>', methods=['DELETE'])
+def remover_video(canal_id, indice):
 
     try:
 
         # Consulta os vídeos atuais no Neon
-        canal = carregar_canal()
+        canal = db_buscar_canal(canal_id)
 
         if not canal:
 
@@ -447,7 +551,7 @@ def remover_video(indice):
                 'erro': 'Canal não encontrado'
             }), 404
 
-        videos = canal["videos"]
+        videos = db_listar_videos(canal_id)
 
         # Valida o índice
         if indice < 0 or indice >= len(videos):
@@ -457,7 +561,7 @@ def remover_video(indice):
             }), 404
 
         # Remove o vídeo diretamente do Neon
-        video_removido = db_remover_video(indice)
+        video_removido = db_remover_video(indice, canal_id)
 
         if not video_removido:
 
@@ -466,13 +570,11 @@ def remover_video(indice):
             }), 500
 
         # Consulta novamente para obter a quantidade atualizada
-        canal_atualizado = carregar_canal()
-
-        total_videos = len(canal_atualizado["videos"])
+        total_videos = len(db_listar_videos(canal_id))
 
         return jsonify({
             'sucesso': True,
-            'mensagem': f'Vídeo "{video_removido["titulo"]}" removido',
+            'mensagem': 'Vídeo removido da programação.',
             'video_removido': video_removido,
             'total_videos': total_videos
         }), 200
@@ -504,6 +606,7 @@ def trocar_videos():
 
         posicao_1 = data.get('posicao_1')
         posicao_2 = data.get('posicao_2')
+        canal_id = data.get('canal_id')
 
         # Valida as posições recebidas
         if (
@@ -513,12 +616,29 @@ def trocar_videos():
             or not isinstance(posicao_2, int)
             or posicao_1 < 1
             or posicao_2 < 1
+            or canal_id is None
         ):
 
             return jsonify({
                 'sucesso': False,
                 'erro': 'As posições precisam ser números inteiros maiores que zero.'
             }), 400
+
+        if isinstance(canal_id, bool) or not isinstance(canal_id, int) or canal_id <= 0:
+
+            return jsonify({
+                'sucesso': False,
+                'erro': 'O canal_id precisa ser um número inteiro maior que zero.'
+            }), 400
+
+        canal = db_buscar_canal(canal_id)
+
+        if not canal:
+
+            return jsonify({
+                'sucesso': False,
+                'erro': 'Canal não encontrado.'
+            }), 404
 
         if posicao_1 == posicao_2:
 
@@ -530,7 +650,8 @@ def trocar_videos():
         # Executa a troca diretamente no Neon
         resultado = db_trocar_videos(
             posicao_1,
-            posicao_2
+            posicao_2,
+            canal_id
         )
 
         if resultado is None:
@@ -542,8 +663,7 @@ def trocar_videos():
 
         return jsonify({
             'sucesso': True,
-            'mensagem': 'Ordem dos vídeos alterada com sucesso.',
-            'videos': resultado
+            'mensagem': 'Ordem dos vídeos alterada com sucesso.'
         }), 200
 
     except Exception as e:
